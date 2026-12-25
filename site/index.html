@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Rollout Budget · Kubernetes deployment preflight</title><link rel="stylesheet" href="style.css"><script src="budget.js" defer></script><script src="app.js" defer></script></head>
+<body><main>
+<header><h1>Rollout Budget</h1><p class="eyebrow">Kubernetes Deployment preflight</p><p class="lede">See how much headroom a rolling update can request and how many available Pods it targets. Nothing connects to your cluster.</p></header>
+<form id="calculator" aria-label="RollingUpdate configuration" novalidate>
+ <div class="inputs"><label>Desired replicas<input id="replicas" inputmode="numeric" type="text" value="1" autocomplete="off"></label>
+ <label><code>maxSurge</code><input id="surge" type="text" value="25%" autocomplete="off" spellcheck="false"></label>
+ <label><code>maxUnavailable</code><input id="unavailable" type="text" value="25%" autocomplete="off" spellcheck="false"></label></div>
+ <p class="hint">Enter a whole number of Pods or a percentage such as 25%. Deployment defaults are 25% for both settings.</p>
+ <div class="buttons"><button type="submit">Calculate budget</button><button type="button" id="single">Try 1 replica</button><button type="button" id="batch">Try 7 replicas</button></div>
+ <p id="error" role="alert" hidden></p>
+</form>
+<section id="results" aria-label="Calculated budget" aria-live="polite" aria-atomic="true">
+ <div class="grid"><article><h2>Pod request ceiling</h2><p class="number" id="ceiling"></p><p id="ceilingDetail"></p></article>
+ <article><h2>Target availability floor</h2><p class="number" id="floor"></p><p id="floorDetail"></p></article></div>
+ <div class="note" id="takeaway"></div>
+</section>
+<section class="notes"><h2>Before you roll out</h2><ul>
+ <li><strong>Capacity:</strong> The ceiling counts requested replicas, excluding terminating Pods. Actual resource use can be higher until those Pods exit. Check node capacity, resource requests, quotas and scheduling constraints.</li>
+ <li><strong>Availability:</strong> The floor is an update target, not an uptime guarantee. Check readiness probes and <code>minReadySeconds</code>. Crashes, unschedulable Pods and concurrent changes can still reduce availability or stall progress.</li>
+ <li><strong>Different budget:</strong> A PodDisruptionBudget (PDB) limits voluntary evictions; it does not enforce this Deployment rollout’s settings. This tool models a single Deployment with a fixed desired replica count, not autoscaling, controller timing or disruption scenarios.</li></ul>
+ <p><a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment">Deployment strategy</a> · <a href="https://kubernetes.io/docs/concepts/workloads/pods/disruptions/">Pod disruptions</a> · <a href="https://github.com/kubernetes/kubernetes/blob/v1.35.0/pkg/controller/deployment/util/deployment_util.go">Controller rounding edge case</a></p></section>
+</main></body></html>
