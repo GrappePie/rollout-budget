@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 330" role="img" aria-labelledby="title desc">
+<title id="title">Rollout Budget</title><desc id="desc">A Kubernetes Deployment worksheet with three isometric Pods, including an orange surge Pod.</desc>
+<defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0v24" fill="none" stroke="#42637d" opacity=".48"/></pattern></defs>
+<path fill="#10233b" d="M0 0h1080v330H0z"/><path fill="url(#grid)" d="M0 0h1080v330H0z"/>
+<g fill="none" stroke="#7ba4bf" stroke-width="2"><path d="M42 34h996M42 70h996M42 281h996M55 281v18m970-18v18m-445-34h438m-438-5v10m438-10v10" opacity=".7"/>
+<path d="m590 143 77-41 77 41-77 45zm0 0v66l77 42 77-42v-66m-77 45v63m70-110 77-41 77 41-77 45zm0 0v66l77 42 77-42v-66m-77 45v63"/>
+<path d="m851 143 77-41 77 41-77 45zm0 0v66l77 42 77-42v-66m-77 45v63" stroke="#f6ac58"/></g>
+<g font-family="monospace" font-size="19" fill="#cfe3ec"><text x="55" y="58">DEPLOYMENT WORKSHEET</text><text x="760" y="58">APPS / V1    ROLLING UPDATE</text><text x="55" y="262">KUBERNETES CAPACITY PREFLIGHT</text></g>
+<text x="53" y="170" font-family="system-ui,sans-serif" font-size="86" font-weight="800" fill="#f4efe4">Rollout</text>
+<text x="53" y="238" font-family="system-ui,sans-serif" font-size="86" font-weight="800" fill="#f6ac58">Budget.</text></svg>

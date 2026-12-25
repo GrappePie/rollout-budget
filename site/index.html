@@ -1,24 +1,74 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Rollout Budget · Kubernetes deployment preflight</title><link rel="stylesheet" href="style.css"><script src="budget.js" defer></script><script src="app.js" defer></script></head>
-<body><main>
-<header><h1>Rollout Budget</h1><p class="eyebrow">Kubernetes Deployment preflight</p><p class="lede">See how much headroom a rolling update can request and how many available Pods it targets. Nothing connects to your cluster.</p></header>
-<form id="calculator" aria-label="RollingUpdate configuration" novalidate>
- <div class="inputs"><label>Desired replicas<input id="replicas" inputmode="numeric" type="text" value="1" autocomplete="off"></label>
- <label><code>maxSurge</code><input id="surge" type="text" value="25%" autocomplete="off" spellcheck="false"></label>
- <label><code>maxUnavailable</code><input id="unavailable" type="text" value="25%" autocomplete="off" spellcheck="false"></label></div>
- <p class="hint">Enter a whole number of Pods or a percentage such as 25%. Deployment defaults are 25% for both settings.</p>
- <div class="buttons"><button type="submit">Calculate budget</button><button type="button" id="single">Try 1 replica</button><button type="button" id="batch">Try 7 replicas</button></div>
- <p id="error" role="alert" hidden></p>
-</form>
-<section id="results" aria-label="Calculated budget" aria-live="polite" aria-atomic="true">
- <div class="grid"><article><h2>Pod request ceiling</h2><p class="number" id="ceiling"></p><p id="ceilingDetail"></p></article>
- <article><h2>Target availability floor</h2><p class="number" id="floor"></p><p id="floorDetail"></p></article></div>
- <div class="note" id="takeaway"></div>
-</section>
-<section class="notes"><h2>Before you roll out</h2><ul>
- <li><strong>Capacity:</strong> The ceiling counts requested replicas, excluding terminating Pods. Actual resource use can be higher until those Pods exit. Check node capacity, resource requests, quotas and scheduling constraints.</li>
- <li><strong>Availability:</strong> The floor is an update target, not an uptime guarantee. Check readiness probes and <code>minReadySeconds</code>. Crashes, unschedulable Pods and concurrent changes can still reduce availability or stall progress.</li>
- <li><strong>Different budget:</strong> A PodDisruptionBudget (PDB) limits voluntary evictions; it does not enforce this Deployment rollout’s settings. This tool models a single Deployment with a fixed desired replica count, not autoscaling, controller timing or disruption scenarios.</li></ul>
- <p><a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment">Deployment strategy</a> · <a href="https://kubernetes.io/docs/concepts/workloads/pods/disruptions/">Pod disruptions</a> · <a href="https://github.com/kubernetes/kubernetes/blob/v1.35.0/pkg/controller/deployment/util/deployment_util.go">Controller rounding edge case</a></p></section>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111f31">
+<title>Rollout Budget · Deployment capacity worksheet</title>
+<link rel="stylesheet" href="style.css">
+<script src="budget.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<main class="shell">
+  <header class="mast">
+    <div class="ticket"><span>DEPLOYMENT WORKSHEET</span><span>APPS / V1</span><span>ROLLING UPDATE</span></div>
+    <h1>Rollout<br><em>Budget.</em></h1>
+    <p>How much room does the next rollout need? Set a Deployment’s replica count and budgets, then read its theoretical capacity envelope.</p>
+    <svg class="mast-art" viewBox="0 0 380 210" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor">
+        <path d="M22 36h33m-17-16v32m294 120h32m-16-16v32M26 174h282m-282-6v12m282-12v12M95 136l67-55 87 29 68-55M162 81v81m87-52v52m68-107v76m-222 5v29" stroke-dasharray="4 5"/>
+        <path d="m55 87 50-28 51 28-51 29zm0 0v55l50 29 51-29V87m-51 29v55m59-112 50-28 51 28-51 29zm0 0v55l50 29 51-29V59m-51 29v55" stroke-width="2"/>
+        <path d="m236 92 50-28 51 28-51 29zm0 0v55l50 29 51-29V92m-51 29v55" stroke="#f6ac58" stroke-width="2"/>
+      </g>
+      <path d="m236 92 50-28 51 28-51 29z" fill="#f6ac58" opacity=".18"/>
+    </svg>
+  </header>
+
+  <div class="workbench">
+    <section class="settings" aria-labelledby="settings-title">
+      <p class="serial">INPUTS / DESIRED STATE</p><h2 id="settings-title">Set the budgets</h2>
+      <form id="calculator" novalidate>
+        <label for="replicas">Desired replicas</label><input id="replicas" inputmode="numeric" type="text" value="1" autocomplete="off">
+        <div class="limits">
+          <div><label for="surge"><code>maxSurge</code></label><input id="surge" aria-describedby="limits-hint" type="text" value="25%" autocomplete="off" spellcheck="false"></div>
+          <div><label for="unavailable"><code>maxUnavailable</code></label><input id="unavailable" aria-describedby="limits-hint" type="text" value="25%" autocomplete="off" spellcheck="false"></div>
+        </div>
+        <p id="limits-hint" class="hint">Use whole numbers or percentages. Both settings default to 25%.</p>
+        <button class="calculate" type="submit">Calculate budget <span aria-hidden="true">↗</span></button>
+        <div class="presets" aria-label="Example configurations">
+          <button type="button" id="single">1 replica</button><button type="button" id="batch">7 replicas</button><button type="button" id="no-surge">No-surge edge case</button>
+        </div>
+        <p id="error" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <section id="results" class="result" aria-labelledby="result-title">
+      <p class="serial">OUTPUT / CAPACITY ENVELOPE</p><h2 id="result-title">Rollout schematic</h2>
+      <figure>
+        <div class="bay" aria-hidden="true"><div class="rail">CAPACITY SLOTS</div><div id="slots" class="slots"></div><div class="rail">DESIRED + SURGE / EXCLUDES TERMINATING PODS</div></div>
+        <figcaption id="scale"></figcaption>
+      </figure>
+      <ul class="legend" aria-label="Slot legend">
+        <li><i class="slot floor" aria-hidden="true"></i><span>Target available</span><strong id="legend-floor"></strong></li>
+        <li><i class="slot unavailable" aria-hidden="true"></i><span>Allowed unavailable</span><strong id="legend-unavailable"></strong></li>
+        <li><i class="slot surge" aria-hidden="true"></i><span>Surge allowance</span><strong id="legend-surge"></strong></li>
+      </ul>
+      <div class="outputs" aria-live="polite" aria-atomic="true">
+        <div><h3>Pod request ceiling</h3><output id="ceiling" for="replicas surge unavailable"></output><p id="ceilingDetail"></p></div>
+        <div><h3>Target availability floor</h3><output id="floor" for="replicas surge unavailable"></output><p id="floorDetail"></p></div>
+      </div>
+      <p class="check" id="takeaway"></p>
+    </section>
+  </div>
+  <section class="notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">Before you roll out</h2>
+    <dl>
+      <div><dt>Capacity</dt><dd>The ceiling excludes terminating Pods, which may continue using resources. Check node headroom, resource requests, quotas and scheduling constraints.</dd></div>
+      <div><dt>Readiness</dt><dd>The floor is not an uptime guarantee. Review readiness probes and <code>minReadySeconds</code>; crashes and unschedulable Pods can still stall progress or reduce availability.</dd></div>
+      <div><dt>Disruptions</dt><dd>A PodDisruptionBudget limits voluntary evictions; it does not enforce the Deployment rollout budget. Autoscaling, concurrent changes and timing are not simulated.</dd></div>
+    </dl>
+    <footer><span>LOCAL CALCULATION · NO CLUSTER CONNECTION</span><nav aria-label="Kubernetes references"><a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment">Deployment strategy</a><a href="https://kubernetes.io/docs/concepts/workloads/pods/disruptions/">Pod disruptions</a><a href="https://github.com/kubernetes/kubernetes/blob/v1.35.0/pkg/controller/deployment/util/deployment_util.go">Controller math</a></nav></footer>
+  </section>
 </main></body></html>
